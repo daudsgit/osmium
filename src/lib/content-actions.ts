@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CONTENT_PATH, type SiteContent } from "@/lib/content";
+import { CONTENT_PATH, DEFAULTS, type SiteContent } from "@/lib/content";
 
 export type SaveState = { error?: string; ok?: boolean };
 
@@ -175,7 +175,10 @@ export async function addLookbookImages(
       if (u) urls.push(u);
     }
     if (urls.length === 0) return { error: "Choose at least one image." };
-    const current = stored.lookbook && stored.lookbook.length ? stored.lookbook : [];
+    // seed from the visible defaults if nothing has been saved yet, so adding
+    // always appends to what's on screen rather than replacing it.
+    const current =
+      stored.lookbook && stored.lookbook.length ? stored.lookbook : DEFAULTS.lookbook;
     await writeStored(admin, { ...stored, lookbook: [...current, ...urls] });
   } catch (e) {
     return { error: (e as Error).message };
