@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { getProducts, Gender } from "@/lib/products";
+import { Gender } from "@/lib/products";
+import { getProducts } from "@/lib/catalog";
 import ProductCard from "@/components/ProductCard";
 import FilterBar from "@/components/FilterBar";
 
 export const metadata = { title: "Collection — Osmium" };
+export const revalidate = 0;
 
 const categories = ["All", "Outerwear", "Knitwear", "Shirts", "Pants"];
 
@@ -17,7 +19,7 @@ export default async function ShopPage({
   const saleOnly = sp.sale === "1";
   const gender = (sp.gender as Gender) || undefined;
 
-  const list = getProducts({ gender, category, saleOnly });
+  const list = await getProducts({ gender, category, saleOnly });
 
   const title = saleOnly
     ? "Sale"

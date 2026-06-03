@@ -24,6 +24,7 @@ type CartState = {
   add: (item: Omit<CartItem, "qty">, qty?: number) => void;
   remove: (slug: string, size: string) => void;
   setQty: (slug: string, size: string, qty: number) => void;
+  clear: () => void;
   open: () => void;
   close: () => void;
   count: number;
@@ -79,6 +80,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const clear = useCallback(() => setItems([]), []);
   const open = useCallback(() => setIsOpen(true), []);
   const close = useCallback(() => setIsOpen(false), []);
 
@@ -87,7 +89,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, isOpen, add, remove, setQty, open, close, count, subtotal }}
+      value={{ items, isOpen, add, remove, setQty, clear, open, close, count, subtotal }}
     >
       {children}
     </CartContext.Provider>

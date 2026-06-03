@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { formatPKR } from "@/lib/products";
 
@@ -110,9 +111,13 @@ export default function CartDrawer() {
                 </span>
                 <span className="text-white">{formatPKR(subtotal)}</span>
               </div>
-              <button className="w-full bg-white py-4 text-[12px] uppercase tracking-[0.2em] text-black transition-opacity hover:opacity-85">
+              <Link
+                href="/checkout"
+                onClick={close}
+                className="block w-full bg-white py-4 text-center text-[12px] uppercase tracking-[0.2em] text-black transition-opacity hover:opacity-85"
+              >
                 Checkout
-              </button>
+              </Link>
               <p className="mt-3 text-center text-[11px] text-white/35">
                 Shipping &amp; taxes calculated at checkout
               </p>

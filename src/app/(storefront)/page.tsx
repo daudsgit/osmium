@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { products, categoryTiles, media } from "@/lib/products";
+import { categoryTiles, media } from "@/lib/products";
+import { getProducts } from "@/lib/catalog";
 import ProductCard from "@/components/ProductCard";
 import Countdown from "@/components/Countdown";
 import FilterBar from "@/components/FilterBar";
 import SplitBanner from "@/components/SplitBanner";
 
-export default function Home() {
-  const newArrivals = products.slice(0, 8);
+export const revalidate = 0; // always read fresh from the database
+
+export default async function Home() {
+  const newArrivals = await getProducts({ limit: 8 });
 
   return (
     <>

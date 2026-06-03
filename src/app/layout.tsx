@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, Inter, Pinyon_Script } from "next/font/google";
 import "./globals.css";
-import { CartProvider } from "@/lib/cart";
-import Nav from "@/components/Nav";
-import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
 
 const archivo = Archivo({
   variable: "--font-archivo",
@@ -40,14 +36,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       className={`${archivo.variable} ${inter.variable} ${script.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
-        <CartProvider>
-          <Nav />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <CartDrawer />
-        </CartProvider>
-      </body>
+      <body className="min-h-full bg-background text-foreground">{children}</body>
     </html>
   );
 }

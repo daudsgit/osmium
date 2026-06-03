@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProduct, products, formatPKR } from "@/lib/products";
+import { formatPKR } from "@/lib/products";
+import { getProduct, getRelated } from "@/lib/catalog";
 import AddToCart from "@/components/AddToCart";
 import ProductCard from "@/components/ProductCard";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
-}
+export const revalidate = 0;
 
 export async function generateMetadata({
   params,
@@ -14,7 +13,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getProduct(slug);
   return { title: product ? `${product.name} — Osmium` : "Osmium" };
 }
 
@@ -24,23 +23,12 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getProduct(slug);
   if (!product) notFound();
 
   const onSale = !!product.compareAt && product.compareAt > product.price;
   const gallery = [product.image, product.hoverImage].filter(Boolean) as string[];
-  const related = products
-    .filter(
-      (p) =>
-        p.slug !== product.slug &&
-        p.gender === product.gender &&
-        p.category === product.category
-    )
-    .slice(0, 4);
-  const fallback = products
-    .filter((p) => p.slug !== product.slug && p.gender === product.gender)
-    .slice(0, 4);
-  const youMayLike = related.length ? related : fallback;
+  const youMayLike = await getRelated(product);
 
   return (
     <div className="mx-auto max-w-[1500px] px-5 py-10 sm:px-8">
