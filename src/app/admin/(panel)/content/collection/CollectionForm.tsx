@@ -7,7 +7,7 @@ import ImageField from "../ImageField";
 export default function CollectionForm({
   banners,
 }: {
-  banners: Record<string, string>;
+  banners: Record<string, { left: string; right: string }>;
 }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(
     saveCollectionBanners,
@@ -18,15 +18,23 @@ export default function CollectionForm({
   return (
     <form action={action} className="mx-auto max-w-2xl">
       <h1 className="font-display text-4xl uppercase text-white">Collection Banners</h1>
-      <p className="mt-1 text-sm text-muted-fg">
-        The wide banner shown at the top of the Collection page changes with the
-        selected category. Use a high-resolution photo for a crisp look on desktop.
-        Leave a picker empty to keep the current photo.
+      <p className="mt-1 text-sm leading-relaxed text-muted-fg">
+        The banner at the top of each Collection category uses{" "}
+        <span className="text-white">two portrait photos side by side</span> — this
+        keeps them sharp on desktop. Portrait images work best (taller than wide).
+        For best quality use photos at least ~1200px wide; download full-resolution
+        from Unsplash or Pexels. Leave a picker empty to keep the current photo.
       </p>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+      <div className="mt-8 space-y-8">
         {keys.map((k) => (
-          <ImageField key={k} name={`banner_${k}`} label={k} current={banners[k]} />
+          <div key={k} className="border-t border-line pt-6">
+            <h2 className="mb-3 text-[12px] uppercase tracking-[0.15em] text-white">{k}</h2>
+            <div className="grid grid-cols-2 gap-4">
+              <ImageField name={`banner_${k}_left`} label="Left photo" current={banners[k]?.left} />
+              <ImageField name={`banner_${k}_right`} label="Right photo" current={banners[k]?.right} />
+            </div>
+          </div>
         ))}
       </div>
 

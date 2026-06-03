@@ -18,7 +18,8 @@ export type SiteContent = {
   editorial: { image: string; script: string; heading: string; body: string; cta: string };
   enclave: { image: string; script: string; body: string; cta: string };
   categoryTiles: { label: string; image: string }[];
-  collectionBanners: Record<string, string>; // keyed by All/Outerwear/Knitwear/Shirts/Pants
+  // two-portrait banner per category (crisp on wide screens). right optional => single image.
+  collectionBanners: Record<string, { left: string; right: string }>;
   lookbook: string[];
 };
 
@@ -65,11 +66,11 @@ export const DEFAULTS: SiteContent = {
     { label: "Pants", image: img("look-trouser.jpg") },
   ],
   collectionBanners: {
-    All: img("editorial-duster.jpg"),
-    Outerwear: img("look-suede.jpg"),
-    Knitwear: img("look-knit-men.jpg"),
-    Shirts: img("look-poplin.jpg"),
-    Pants: img("look-trouser.jpg"),
+    All: { left: img("editorial-pleated.jpg"), right: img("editorial-duster.jpg") },
+    Outerwear: { left: img("look-suede.jpg"), right: img("look-overcoat.jpg") },
+    Knitwear: { left: img("look-knit-men.jpg"), right: img("women-knit.jpg") },
+    Shirts: { left: img("look-poplin.jpg"), right: img("look-crochet.jpg") },
+    Pants: { left: img("look-trouser.jpg"), right: img("women-silk.jpg") },
   },
   lookbook: [
     "look-bomber.jpg",
@@ -105,6 +106,17 @@ export async function getContent(): Promise<SiteContent> {
   }
 }
 
+// Accepts a string (old single-image format) or { left, right }, returns { left, right }.
+function normBanner(
+  v: unknown,
+  def: { left: string; right: string }
+): { left: string; right: string } {
+  if (!v) return def;
+  if (typeof v === "string") return { left: v, right: "" };
+  const o = v as { left?: string; right?: string };
+  return { left: o.left || def.left, right: o.right ?? "" };
+}
+
 // Field-wise merge so partial saves still render fully.
 export function mergeContent(stored: Partial<SiteContent>): SiteContent {
   return {
@@ -115,7 +127,12 @@ export function mergeContent(stored: Partial<SiteContent>): SiteContent {
     editorial: { ...DEFAULTS.editorial, ...stored.editorial },
     enclave: { ...DEFAULTS.enclave, ...stored.enclave },
     categoryTiles: stored.categoryTiles?.length ? stored.categoryTiles : DEFAULTS.categoryTiles,
-    collectionBanners: { ...DEFAULTS.collectionBanners, ...stored.collectionBanners },
+    collectionBanners: Object.fromEntries(
+      Object.keys(DEFAULTS.collectionBanners).map((k) => [
+        k,
+        normBanner((stored.collectionBanners as Record<string, unknown>)?.[k], DEFAULTS.collectionBanners[k]),
+      ])
+    ),
     lookbook: stored.lookbook?.length ? stored.lookbook : DEFAULTS.lookbook,
   };
 }

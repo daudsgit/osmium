@@ -35,19 +35,31 @@ export default async function ShopPage({
 
   const bannerKey = !saleOnly && categories.includes(category) ? category : "All";
   const banner = content.collectionBanners[bannerKey] || content.collectionBanners.All;
+  const hasTwo = !!banner.right;
 
   return (
     <div className="w-full pb-24">
-      {/* category banner */}
-      <section className="relative flex h-[44vh] min-h-[300px] items-center justify-center overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={banner}
-          alt={title}
-          className="absolute inset-0 h-full w-full object-cover object-[center_30%]"
-        />
+      {/* category banner — two portraits side by side stay crisp on wide screens */}
+      <section className="relative h-[44vh] min-h-[300px] overflow-hidden">
+        <div className={`grid h-full ${hasTwo ? "grid-cols-2" : "grid-cols-1"}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={banner.left}
+            alt={title}
+            className="h-full w-full object-cover object-[center_30%]"
+          />
+          {hasTwo && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={banner.right}
+              alt=""
+              className="h-full w-full object-cover object-[center_30%]"
+              aria-hidden
+            />
+          )}
+        </div>
         <div className="absolute inset-0 bg-black/45" />
-        <div className="relative px-5 text-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
           <p className="font-script text-3xl text-white drop-shadow sm:text-4xl">
             {content.campaign.volume}
           </p>

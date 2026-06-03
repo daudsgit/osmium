@@ -146,9 +146,12 @@ export async function saveCollectionBanners(
   try {
     const stored = await readStored(admin);
     const keys = ["All", "Outerwear", "Knitwear", "Shirts", "Pants"];
-    const banners: Record<string, string> = { ...(stored.collectionBanners || {}) };
+    const banners: Record<string, { left: string; right: string }> = {};
     for (const k of keys) {
-      banners[k] = await pick(admin, fd, `banner_${k}`, `colbanner-${k}`);
+      banners[k] = {
+        left: await pick(admin, fd, `banner_${k}_left`, `colbanner-${k}-l`),
+        right: await pick(admin, fd, `banner_${k}_right`, `colbanner-${k}-r`),
+      };
     }
     await writeStored(admin, { ...stored, collectionBanners: banners });
   } catch (e) {
