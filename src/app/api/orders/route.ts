@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { sendOrderNotification } from "@/lib/email";
 
 const FREE_SHIPPING_THRESHOLD = 15000;
 const FLAT_SHIPPING = 300;
@@ -38,6 +40,14 @@ export async function POST(req: Request) {
   }
 
   const supabase = createAdminClient();
+
+  // If the customer is signed in, tie the order to their account email so it
+  // shows in their order history (overrides any typed email).
+  const sessionClient = await createClient();
+  const {
+    data: { user },
+  } = await sessionClient.auth.getUser();
+  const customerEmail = user?.email || body.email || null;
 
   // Authoritative pricing: look up each product from the DB.
   const slugs = [...new Set(items.map((i) => i.slug))];
@@ -81,7 +91,7 @@ export async function POST(req: Request) {
     .insert({
       customer_name: name,
       phone,
-      email: body.email || null,
+      email: customerEmail,
       address,
       city,
       postal_code: body.postal || null,
@@ -98,6 +108,21 @@ export async function POST(req: Request) {
   if (orderErr || !order) {
     return NextResponse.json({ error: "Could not place order. Try again." }, { status: 500 });
   }
+
+  // Notify the owner (fail-safe: never blocks the order).
+  await sendOrderNotification({
+    orderNumber: order.order_number,
+    name,
+    phone,
+    email: customerEmail || undefined,
+    address,
+    city,
+    notes: body.notes,
+    items: lineItems,
+    subtotal,
+    shipping,
+    total,
+  });
 
   return NextResponse.json({ orderNumber: order.order_number, total });
 }

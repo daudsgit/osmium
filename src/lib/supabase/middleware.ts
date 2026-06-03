@@ -31,22 +31,27 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isLogin = path === "/admin/login";
+  const isAdminLogin = path === "/admin/login";
+  const isAdmin = (!process.env.ADMIN_EMAIL || user?.email === process.env.ADMIN_EMAIL);
 
-  if (path.startsWith("/admin") && !isLogin) {
-    const allowed =
-      user && (!process.env.ADMIN_EMAIL || user.email === process.env.ADMIN_EMAIL);
-    if (!allowed) {
+  // Admin area — only the owner email
+  if (path.startsWith("/admin") && !isAdminLogin) {
+    if (!user || !isAdmin) {
       const url = request.nextUrl.clone();
       url.pathname = "/admin/login";
       return NextResponse.redirect(url);
     }
   }
-
-  // already logged in → skip login page
-  if (isLogin && user && (!process.env.ADMIN_EMAIL || user.email === process.env.ADMIN_EMAIL)) {
+  if (isAdminLogin && user && isAdmin) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin";
+    return NextResponse.redirect(url);
+  }
+
+  // Customer account — any signed-in user
+  if (path.startsWith("/account") && !user) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 

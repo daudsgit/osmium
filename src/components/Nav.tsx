@@ -27,6 +27,14 @@ function IconSearch() {
     </svg>
   );
 }
+function IconUser() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 3.6-6.5 8-6.5S20 17 20 21" strokeLinecap="round" />
+    </svg>
+  );
+}
 function IconBag() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -36,7 +44,13 @@ function IconBag() {
   );
 }
 
-export default function Nav({ announcements }: { announcements?: string[] }) {
+export default function Nav({
+  announcements,
+  loggedIn,
+}: {
+  announcements?: string[];
+  loggedIn?: boolean;
+}) {
   const { count, open } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -107,6 +121,13 @@ export default function Nav({ announcements }: { announcements?: string[] }) {
             >
               <IconSearch />
             </button>
+            <Link
+              href={loggedIn ? "/account" : "/login"}
+              aria-label={loggedIn ? "Account" : "Sign in"}
+              className="transition-colors hover:text-white"
+            >
+              <IconUser />
+            </Link>
             <button
               onClick={open}
               aria-label="Bag"

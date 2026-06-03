@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart";
 import { formatPKR } from "@/lib/products";
+import { createClient } from "@/lib/supabase/client";
 
 const FREE_SHIPPING_THRESHOLD = 15000;
 const FLAT_SHIPPING = 300;
@@ -23,6 +24,15 @@ export default function CheckoutPage() {
     postal: "",
     notes: "",
   });
+
+  // Prefill email for signed-in customers.
+  useEffect(() => {
+    createClient()
+      .auth.getUser()
+      .then(({ data }) => {
+        if (data.user?.email) setForm((f) => ({ ...f, email: data.user!.email! }));
+      });
+  }, []);
 
   const shipping = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0 ? 0 : FLAT_SHIPPING;
   const total = subtotal + shipping;
