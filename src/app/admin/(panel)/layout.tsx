@@ -16,6 +16,7 @@ export default function PanelLayout({
           <nav className="flex items-center gap-6 text-[12px] uppercase tracking-[0.12em] text-white/60">
             <Link href="/admin/products" className="hover:text-white">Products</Link>
             <Link href="/admin/orders" className="hover:text-white">Orders</Link>
+            <Link href="/admin/content" className="hover:text-white">Content</Link>
             <Link href="/" className="hover:text-white" target="_blank">View Store ↗</Link>
           </nav>
         </div>

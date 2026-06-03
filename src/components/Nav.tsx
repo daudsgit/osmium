@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/lib/cart";
+import SearchPanel from "./SearchPanel";
 
 const leftLinks = [
   { href: "/shop?gender=Men", label: "Men" },
@@ -12,9 +13,9 @@ const leftLinks = [
   { href: "/about", label: "About" },
 ];
 
-const promos = [
+const defaultPromos = [
   "Free shipping on orders over PKR 15,000",
-  "Vol. 04 — Threads of Heritage · Out now",
+  "Vol. 04 · Threads of Heritage · Out now",
   "Complimentary alterations on all tailoring",
 ];
 
@@ -23,14 +24,6 @@ function IconSearch() {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-    </svg>
-  );
-}
-function IconUser() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c0-4 3.6-6.5 8-6.5S20 17 20 21" strokeLinecap="round" />
     </svg>
   );
 }
@@ -43,9 +36,11 @@ function IconBag() {
   );
 }
 
-export default function Nav() {
+export default function Nav({ announcements }: { announcements?: string[] }) {
   const { count, open } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const promos = announcements && announcements.length ? announcements : defaultPromos;
 
   return (
     <>
@@ -102,21 +97,16 @@ export default function Nav() {
 
           {/* right: utilities + icons */}
           <div className="flex items-center justify-end gap-4 text-white/75 sm:gap-5">
-            <Link
-              href="/about"
-              className="hidden text-[12px] uppercase tracking-[0.12em] transition-colors hover:text-white xl:inline"
-            >
-              Enclave Rewards
-            </Link>
             <span className="hidden text-[12px] uppercase tracking-[0.12em] text-white/45 lg:inline">
               PK / PKR
             </span>
-            <button aria-label="Search" className="transition-colors hover:text-white">
+            <button
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search"
+              className="transition-colors hover:text-white"
+            >
               <IconSearch />
             </button>
-            <Link href="/about" aria-label="Account" className="hidden transition-colors hover:text-white sm:inline">
-              <IconUser />
-            </Link>
             <button
               onClick={open}
               aria-label="Bag"
@@ -150,6 +140,8 @@ export default function Nav() {
           </div>
         )}
       </header>
+
+      <SearchPanel open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
 }

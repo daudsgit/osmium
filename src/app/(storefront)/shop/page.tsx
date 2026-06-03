@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Gender } from "@/lib/products";
 import { getProducts } from "@/lib/catalog";
+import { getContent } from "@/lib/content";
 import ProductCard from "@/components/ProductCard";
 import FilterBar from "@/components/FilterBar";
 
@@ -19,7 +20,10 @@ export default async function ShopPage({
   const saleOnly = sp.sale === "1";
   const gender = (sp.gender as Gender) || undefined;
 
-  const list = await getProducts({ gender, category, saleOnly });
+  const [list, content] = await Promise.all([
+    getProducts({ gender, category, saleOnly }),
+    getContent(),
+  ]);
 
   const title = saleOnly
     ? "Sale"
@@ -29,29 +33,45 @@ export default async function ShopPage({
     ? category
     : "The Collection";
 
-  return (
-    <div className="w-full px-3 pb-24 pt-14 sm:px-4">
-      {/* editorial header */}
-      <header className="mb-10 text-center">
-        <p className="font-script text-3xl text-white sm:text-4xl">Volume 04</p>
-        <h1 className="font-display mt-1 text-5xl uppercase leading-none text-white sm:text-7xl lg:text-8xl">
-          {title}
-        </h1>
-        <p className="mx-auto mt-4 max-w-md text-[12px] uppercase tracking-[0.18em] text-muted-fg">
-          Heavyweight pieces, produced in small volumes. No restocks.
-        </p>
+  const bannerKey = !saleOnly && categories.includes(category) ? category : "All";
+  const banner = content.collectionBanners[bannerKey] || content.collectionBanners.All;
 
+  return (
+    <div className="w-full pb-24">
+      {/* category banner */}
+      <section className="relative flex h-[44vh] min-h-[300px] items-center justify-center overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={banner}
+          alt={title}
+          className="absolute inset-0 h-full w-full object-cover object-[center_30%]"
+        />
+        <div className="absolute inset-0 bg-black/45" />
+        <div className="relative px-5 text-center">
+          <p className="font-script text-3xl text-white drop-shadow sm:text-4xl">
+            {content.campaign.volume}
+          </p>
+          <h1 className="font-display mt-1 text-5xl uppercase leading-none text-white drop-shadow sm:text-7xl lg:text-8xl">
+            {title}
+          </h1>
+          <p className="mx-auto mt-4 max-w-md text-[12px] uppercase tracking-[0.18em] text-white/75">
+            Heavyweight pieces, produced in small volumes. No restocks.
+          </p>
+        </div>
+      </section>
+
+      <div className="px-3 pt-10 sm:px-4">
         {/* category sub-nav */}
-        <div className="no-scrollbar mt-7 flex justify-center gap-6 overflow-x-auto">
-          {categories.map((c) => {
-            const active = c === category && !saleOnly;
+        <div className="no-scrollbar flex justify-center gap-6 overflow-x-auto">
+          {categories.map((cat) => {
+            const active = cat === category && !saleOnly;
             const params = new URLSearchParams();
             if (gender) params.set("gender", gender);
-            if (c !== "All") params.set("category", c);
+            if (cat !== "All") params.set("category", cat);
             const href = `/shop${params.toString() ? `?${params}` : ""}`;
             return (
               <a
-                key={c}
+                key={cat}
                 href={href}
                 className={`whitespace-nowrap pb-1 text-[12px] uppercase tracking-[0.12em] transition-colors ${
                   active
@@ -59,42 +79,37 @@ export default async function ShopPage({
                     : "text-white/45 hover:text-white"
                 }`}
               >
-                {c}
+                {cat}
               </a>
             );
           })}
         </div>
-      </header>
 
-      <FilterBar count={list.length} gender={gender} />
-
-      {list.length === 0 ? (
-        <p className="py-24 text-center text-sm text-muted-fg">
-          Nothing here yet. Check back for the next volume.
-        </p>
-      ) : (
-        /* magazine grid — featured pieces span larger */
-        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-12 md:grid-cols-4">
-          {list.map((p) => (
-            <div key={p.slug} className={p.feature ? "col-span-2" : "col-span-1"}>
-              <ProductCard
-                product={p}
-                ratio={p.feature ? "aspect-[4/5]" : "aspect-[3/4]"}
-              />
-            </div>
-          ))}
+        <div className="mt-6">
+          <FilterBar count={list.length} gender={gender} />
         </div>
-      )}
 
-      {/* footer line */}
-      <div className="mt-20 border-t border-line pt-10 text-center">
-        <p className="font-script text-2xl text-white">More to come</p>
-        <Link
-          href="/lookbook"
-          className="mt-3 inline-block text-[12px] uppercase tracking-[0.2em] text-white/60 hover:text-white"
-        >
-          View the Lookbook →
-        </Link>
+        {list.length === 0 ? (
+          <p className="py-24 text-center text-sm text-muted-fg">
+            Nothing here yet. Check back for the next volume.
+          </p>
+        ) : (
+          <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-12 md:grid-cols-3 xl:grid-cols-4">
+            {list.map((p) => (
+              <ProductCard key={p.slug} product={p} />
+            ))}
+          </div>
+        )}
+
+        <div className="mt-20 border-t border-line pt-10 text-center">
+          <p className="font-script text-2xl text-white">More to come</p>
+          <Link
+            href="/lookbook"
+            className="mt-3 inline-block text-[12px] uppercase tracking-[0.2em] text-white/60 hover:text-white"
+          >
+            View the Lookbook →
+          </Link>
+        </div>
       </div>
     </div>
   );

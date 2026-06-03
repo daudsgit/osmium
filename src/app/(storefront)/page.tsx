@@ -1,15 +1,18 @@
 import Link from "next/link";
-import { categoryTiles, media } from "@/lib/products";
 import { getProducts } from "@/lib/catalog";
+import { getContent } from "@/lib/content";
 import ProductCard from "@/components/ProductCard";
 import Countdown from "@/components/Countdown";
 import FilterBar from "@/components/FilterBar";
 import SplitBanner from "@/components/SplitBanner";
 
-export const revalidate = 0; // always read fresh from the database
+export const revalidate = 0;
 
 export default async function Home() {
-  const newArrivals = await getProducts({ limit: 8 });
+  const [newArrivals, c] = await Promise.all([
+    getProducts({ limit: 8 }),
+    getContent(),
+  ]);
 
   return (
     <>
@@ -17,36 +20,40 @@ export default async function Home() {
       <section className="relative flex h-[92vh] min-h-[600px] items-center justify-center overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={media.hero}
-          alt="Osmium Volume 04"
+          src={c.hero.image}
+          alt={c.campaign.name}
           className="absolute inset-0 h-full w-full object-cover object-[center_25%]"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/75" />
         <div className="relative flex flex-col items-center px-5 text-center">
-          <p className="font-script text-3xl text-white drop-shadow sm:text-4xl">
-            Discover the Collection
-          </p>
-          <h1 className="font-display mt-2 text-5xl leading-[0.9] text-white drop-shadow sm:text-7xl lg:text-8xl">
-            THREADS OF
-            <br />
-            HERITAGE
+          {c.hero.script && (
+            <p className="font-script text-3xl text-white drop-shadow sm:text-4xl">
+              {c.hero.script}
+            </p>
+          )}
+          <h1 className="font-display mt-2 max-w-4xl text-5xl leading-[0.9] text-white drop-shadow sm:text-7xl lg:text-8xl">
+            {c.hero.headline}
           </h1>
           <div className="mt-8">
             <Countdown />
           </div>
-          <div className="mt-3 text-[11px] uppercase tracking-[0.2em] text-white/70">
-            Vol. 04 launches soon · Waitlist access 9PM PKT
-          </div>
-          <Link
-            href="/shop"
-            className="mt-8 border-b border-white pb-1 text-[13px] uppercase tracking-[0.2em] text-white transition-opacity hover:opacity-70"
-          >
-            Join Waitlist
-          </Link>
+          {c.hero.subtext && (
+            <div className="mt-3 text-[11px] uppercase tracking-[0.2em] text-white/70">
+              {c.hero.subtext}
+            </div>
+          )}
+          {c.hero.cta && (
+            <Link
+              href="/shop"
+              className="mt-8 border-b border-white pb-1 text-[13px] uppercase tracking-[0.2em] text-white transition-opacity hover:opacity-70"
+            >
+              {c.hero.cta}
+            </Link>
+          )}
         </div>
       </section>
 
-      {/* NEW ARRIVALS — edge-to-edge catalogue */}
+      {/* NEW ARRIVALS */}
       <section className="w-full px-3 py-20 sm:px-4">
         <h2 className="font-display mb-8 text-center text-5xl text-white sm:text-7xl">
           NEW ARRIVALS
@@ -67,114 +74,96 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* LANDSCAPE BANNER — between arrivals & categories */}
-      <section className="relative flex h-[78vh] min-h-[460px] items-center justify-center overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={media.bannerCraft}
-          alt="Made in Pakistan"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-black/35" />
-        <div className="relative px-5 text-center">
-          <p className="font-script text-3xl text-white drop-shadow sm:text-5xl">
-            Made in Pakistan
-          </p>
-          <h2 className="font-display mt-3 text-3xl text-white drop-shadow sm:text-5xl">
-            CRAFT, AT WEIGHT
-          </h2>
-        </div>
-      </section>
+      {/* TWO-PORTRAIT BAND (crisp on wide screens) */}
+      <SplitBanner
+        left={c.band.left}
+        right={c.band.right}
+        script={c.band.script}
+        heading={c.band.heading}
+        cta={c.band.cta}
+        href="/shop"
+      />
 
-      {/* CATEGORY TILES — taller */}
+      {/* CATEGORY TILES */}
       <section className="grid grid-cols-2 lg:grid-cols-4">
-        {categoryTiles.map((c) => (
+        {c.categoryTiles.map((t) => (
           <Link
-            key={c.label}
-            href={c.href}
+            key={t.label}
+            href={`/shop?category=${encodeURIComponent(t.label)}`}
             className="group relative aspect-[2/3] overflow-hidden"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={c.image}
-              alt={c.label}
+              src={t.image}
+              alt={t.label}
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               loading="lazy"
             />
             <div className="absolute inset-0 bg-black/25 transition-colors group-hover:bg-black/40" />
             <span className="font-display absolute inset-0 flex items-center justify-center text-xl uppercase tracking-[0.15em] text-white drop-shadow sm:text-2xl">
-              {c.label}
+              {t.label}
             </span>
           </Link>
         ))}
       </section>
-
-      {/* TWO-PORTRAIT SPLIT (Zara-style) */}
-      <SplitBanner
-        left={media.splitLeft}
-        right={media.splitRight}
-        script="Volume 04"
-        heading="THREADS OF HERITAGE"
-        cta="Discover the Volume"
-        href="/shop"
-      />
 
       {/* EDITORIAL SPLIT */}
       <section className="grid grid-cols-1 md:grid-cols-2">
         <div className="relative aspect-[4/5] overflow-hidden bg-surface md:aspect-auto">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={media.editorialHeritage}
-            alt="The Atelier"
+            src={c.editorial.image}
+            alt={c.editorial.heading}
             className="absolute inset-0 h-full w-full object-cover"
             loading="lazy"
           />
         </div>
         <div className="flex flex-col items-start justify-center gap-6 bg-surface px-8 py-20 sm:px-16 lg:px-24">
-          <p className="font-script text-3xl text-white">The Atelier</p>
+          {c.editorial.script && (
+            <p className="font-script text-3xl text-white">{c.editorial.script}</p>
+          )}
           <h2 className="font-display text-3xl leading-tight text-white sm:text-5xl">
-            REINTERPRETING
-            <br />
-            HERITAGE
+            {c.editorial.heading}
           </h2>
           <p className="max-w-md text-sm leading-relaxed text-muted-fg">
-            Osmium reworks South Asian craft — block prints, hand-finishing,
-            heavyweight cloth — through a contemporary, drop-based lens. Made in
-            small volumes in Pakistan. No restocks.
+            {c.editorial.body}
           </p>
-          <Link
-            href="/about"
-            className="border-b border-white/40 pb-1 text-[12px] uppercase tracking-[0.2em] text-white transition-colors hover:border-white"
-          >
-            Our Story
-          </Link>
+          {c.editorial.cta && (
+            <Link
+              href="/about"
+              className="border-b border-white/40 pb-1 text-[12px] uppercase tracking-[0.2em] text-white transition-colors hover:border-white"
+            >
+              {c.editorial.cta}
+            </Link>
+          )}
         </div>
       </section>
 
-      {/* ENCLAVE — B&W band near footer */}
+      {/* ENCLAVE */}
       <section className="relative flex min-h-[480px] items-center justify-center overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={media.bwHorse}
-          alt="Join Osmium"
+          src={c.enclave.image}
+          alt={c.enclave.script}
           className="absolute inset-0 h-full w-full object-cover object-[center_30%]"
           loading="lazy"
         />
         <div className="absolute inset-0 bg-black/45" />
         <div className="relative flex flex-col items-center px-5 text-center">
           <p className="font-script text-4xl text-white drop-shadow">
-            Join the Enclave
+            {c.enclave.script}
           </p>
           <p className="mt-4 max-w-md text-[12px] uppercase tracking-[0.18em] text-white/80">
-            10% off your first order · Early access to every drop · Points on
-            all spend
+            {c.enclave.body}
           </p>
-          <Link
-            href="/about"
-            className="mt-7 border border-white px-12 py-4 text-[12px] uppercase tracking-[0.2em] text-white transition-colors hover:bg-white hover:text-black"
-          >
-            Sign Up
-          </Link>
+          {c.enclave.cta && (
+            <Link
+              href="/about"
+              className="mt-7 border border-white px-12 py-4 text-[12px] uppercase tracking-[0.2em] text-white transition-colors hover:bg-white hover:text-black"
+            >
+              {c.enclave.cta}
+            </Link>
+          )}
         </div>
       </section>
     </>

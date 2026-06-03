@@ -20,7 +20,7 @@ const script = Pinyon_Script({
 });
 
 export const metadata: Metadata = {
-  title: "OSMIUM — South Asian Contemporary Menswear",
+  title: "OSMIUM · South Asian Contemporary Menswear",
   description:
     "Osmium. Heavyweight, drop-based menswear that reinterprets South Asian heritage through a contemporary lens. Made in Pakistan.",
 };

@@ -1,0 +1,193 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { CONTENT_PATH, type SiteContent } from "@/lib/content";
+
+export type SaveState = { error?: string; ok?: boolean };
+
+const BUCKET = "product-images";
+type Admin = ReturnType<typeof createAdminClient>;
+
+async function readStored(admin: Admin): Promise<Partial<SiteContent>> {
+  const { data } = await admin.storage.from(BUCKET).download(CONTENT_PATH);
+  if (!data) return {};
+  try {
+    return JSON.parse(await data.text());
+  } catch {
+    return {};
+  }
+}
+
+async function writeStored(admin: Admin, content: Partial<SiteContent>) {
+  const blob = new Blob([JSON.stringify(content, null, 2)], {
+    type: "application/json",
+  });
+  const { error } = await admin.storage
+    .from(BUCKET)
+    .upload(CONTENT_PATH, blob, { upsert: true, contentType: "application/json" });
+  if (error) throw new Error(error.message);
+}
+
+async function uploadImage(
+  admin: Admin,
+  file: File | null,
+  tag: string
+): Promise<string | null> {
+  if (!file || file.size === 0) return null;
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+  const path = `site/${tag}-${Date.now()}.${ext}`;
+  const { error } = await admin.storage
+    .from(BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: true });
+  if (error) throw new Error("Upload failed: " + error.message);
+  return admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+function revalidateAll() {
+  revalidatePath("/");
+  revalidatePath("/shop");
+  revalidatePath("/lookbook");
+  revalidatePath("/admin/content");
+}
+
+// keep the new upload, else the existing hidden value, else whatever's stored
+async function pick(admin: Admin, fd: FormData, fileField: string, tag: string) {
+  const uploaded = await uploadImage(admin, fd.get(fileField) as File, tag);
+  return uploaded || (fd.get(`${fileField}_current`) as string) || "";
+}
+
+export async function saveHomepage(
+  _prev: SaveState,
+  fd: FormData
+): Promise<SaveState> {
+  const admin = createAdminClient();
+  try {
+    const stored = await readStored(admin);
+
+    const announcements = ((fd.get("announcements") as string) || "")
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const next: Partial<SiteContent> = {
+      ...stored,
+      announcements,
+      campaign: {
+        volume: (fd.get("campaign_volume") as string) || "",
+        name: (fd.get("campaign_name") as string) || "",
+      },
+      hero: {
+        image: await pick(admin, fd, "hero_image", "hero"),
+        script: (fd.get("hero_script") as string) || "",
+        headline: (fd.get("hero_headline") as string) || "",
+        subtext: (fd.get("hero_subtext") as string) || "",
+        cta: (fd.get("hero_cta") as string) || "",
+      },
+      band: {
+        left: await pick(admin, fd, "band_left", "band-left"),
+        right: await pick(admin, fd, "band_right", "band-right"),
+        script: (fd.get("band_script") as string) || "",
+        heading: (fd.get("band_heading") as string) || "",
+        cta: (fd.get("band_cta") as string) || "",
+      },
+      editorial: {
+        image: await pick(admin, fd, "editorial_image", "editorial"),
+        script: (fd.get("editorial_script") as string) || "",
+        heading: (fd.get("editorial_heading") as string) || "",
+        body: (fd.get("editorial_body") as string) || "",
+        cta: (fd.get("editorial_cta") as string) || "",
+      },
+      enclave: {
+        image: await pick(admin, fd, "enclave_image", "enclave"),
+        script: (fd.get("enclave_script") as string) || "",
+        body: (fd.get("enclave_body") as string) || "",
+        cta: (fd.get("enclave_cta") as string) || "",
+      },
+    };
+
+    await writeStored(admin, next);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidateAll();
+  redirect("/admin/content?saved=homepage");
+}
+
+export async function saveTiles(
+  _prev: SaveState,
+  fd: FormData
+): Promise<SaveState> {
+  const admin = createAdminClient();
+  try {
+    const stored = await readStored(admin);
+    const labels = ["Outerwear", "Knitwear", "Shirts", "Pants"];
+    const tiles = [];
+    for (const label of labels) {
+      tiles.push({
+        label,
+        image: await pick(admin, fd, `tile_${label}`, `tile-${label}`),
+      });
+    }
+    await writeStored(admin, { ...stored, categoryTiles: tiles });
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidateAll();
+  redirect("/admin/content?saved=tiles");
+}
+
+export async function saveCollectionBanners(
+  _prev: SaveState,
+  fd: FormData
+): Promise<SaveState> {
+  const admin = createAdminClient();
+  try {
+    const stored = await readStored(admin);
+    const keys = ["All", "Outerwear", "Knitwear", "Shirts", "Pants"];
+    const banners: Record<string, string> = { ...(stored.collectionBanners || {}) };
+    for (const k of keys) {
+      banners[k] = await pick(admin, fd, `banner_${k}`, `colbanner-${k}`);
+    }
+    await writeStored(admin, { ...stored, collectionBanners: banners });
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidateAll();
+  redirect("/admin/content?saved=collection");
+}
+
+export async function addLookbookImages(
+  _prev: SaveState,
+  fd: FormData
+): Promise<SaveState> {
+  const admin = createAdminClient();
+  try {
+    const stored = await readStored(admin);
+    const files = fd.getAll("images") as File[];
+    const urls: string[] = [];
+    for (const f of files) {
+      const u = await uploadImage(admin, f, "lookbook");
+      if (u) urls.push(u);
+    }
+    if (urls.length === 0) return { error: "Choose at least one image." };
+    const current = stored.lookbook && stored.lookbook.length ? stored.lookbook : [];
+    await writeStored(admin, { ...stored, lookbook: [...current, ...urls] });
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  revalidateAll();
+  redirect("/admin/content?saved=lookbook");
+}
+
+export async function removeLookbookImage(url: string) {
+  const admin = createAdminClient();
+  const stored = await readStored(admin);
+  const current = stored.lookbook || [];
+  await writeStored(admin, {
+    ...stored,
+    lookbook: current.filter((u) => u !== url),
+  });
+  revalidateAll();
+}
