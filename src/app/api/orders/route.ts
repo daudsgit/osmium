@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { sendOrderNotification } from "@/lib/email";
+import { sendOrderNotification, sendCustomerConfirmation } from "@/lib/email";
 
 const FREE_SHIPPING_THRESHOLD = 15000;
 const FLAT_SHIPPING = 300;
@@ -109,8 +109,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Could not place order. Try again." }, { status: 500 });
   }
 
-  // Notify the owner (fail-safe: never blocks the order).
-  await sendOrderNotification({
+  // Email (fail-safe: never blocks the order). Owner alert + customer receipt.
+  const emailPayload = {
     orderNumber: order.order_number,
     name,
     phone,
@@ -122,7 +122,11 @@ export async function POST(req: Request) {
     subtotal,
     shipping,
     total,
-  });
+  };
+  await Promise.allSettled([
+    sendOrderNotification(emailPayload),
+    sendCustomerConfirmation(emailPayload),
+  ]);
 
   return NextResponse.json({ orderNumber: order.order_number, total });
 }
