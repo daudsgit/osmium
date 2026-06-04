@@ -15,16 +15,31 @@ export async function getProducts(opts?: {
   gender?: Gender;
   category?: string;
   saleOnly?: boolean;
+  size?: string;
+  sort?: string;
   limit?: number;
 }): Promise<Product[]> {
-  let q = db()
-    .from("products")
-    .select("*")
-    .eq("active", true)
-    .order("sort", { ascending: true });
+  let q = db().from("products").select("*").eq("active", true);
 
   if (opts?.gender) q = q.eq("gender", opts.gender);
   if (opts?.category && opts.category !== "All") q = q.eq("category", opts.category);
+  if (opts?.size) q = q.contains("sizes", [opts.size]);
+
+  // sorting
+  switch (opts?.sort) {
+    case "price-asc":
+      q = q.order("price", { ascending: true });
+      break;
+    case "price-desc":
+      q = q.order("price", { ascending: false });
+      break;
+    case "newest":
+      q = q.order("created_at", { ascending: false });
+      break;
+    default:
+      q = q.order("sort", { ascending: true });
+  }
+
   if (opts?.limit) q = q.limit(opts.limit);
 
   const { data, error } = await q;

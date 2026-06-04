@@ -36,11 +36,14 @@ export default function CartDrawer() {
         </div>
 
         {items.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-            <p className="font-script text-3xl text-white/80">Your bag is empty</p>
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+            <p className="font-display text-2xl uppercase tracking-wide text-white">
+              Your bag is empty
+            </p>
+            <p className="text-sm text-white/55">Browse the collection to begin.</p>
             <button
               onClick={close}
-              className="border border-white/30 px-8 py-3 text-[12px] uppercase tracking-[0.2em] text-white transition-colors hover:bg-white hover:text-black"
+              className="mt-3 border border-white/40 px-8 py-3 text-[12px] uppercase tracking-[0.2em] text-white transition-colors hover:bg-white hover:text-black"
             >
               Continue Shopping
             </button>
@@ -63,17 +66,17 @@ export default function CartDrawer() {
                     />
                     <div className="flex flex-1 flex-col">
                       <div className="flex justify-between gap-2">
-                        <p className="text-[13px] tracking-wide text-white">
+                        <p className="text-sm font-medium tracking-wide text-white">
                           {it.name}
                         </p>
                         <button
                           onClick={() => remove(it.slug, it.size)}
-                          className="text-[11px] uppercase tracking-wider text-white/40 hover:text-white"
+                          className="text-[11px] uppercase tracking-wider text-white/50 hover:text-white"
                         >
                           Remove
                         </button>
                       </div>
-                      <p className="mt-1 text-[12px] text-muted-fg">
+                      <p className="mt-1 text-[12px] text-white/60">
                         Size {it.size}
                       </p>
                       <div className="mt-auto flex items-center justify-between">

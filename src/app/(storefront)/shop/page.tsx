@@ -13,15 +13,23 @@ const categories = ["All", "Outerwear", "Knitwear", "Shirts", "Pants"];
 export default async function ShopPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; sale?: string; gender?: string }>;
+  searchParams: Promise<{
+    category?: string;
+    sale?: string;
+    gender?: string;
+    size?: string;
+    sort?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const category = sp.category ?? "All";
   const saleOnly = sp.sale === "1";
   const gender = (sp.gender as Gender) || undefined;
+  const size = sp.size || undefined;
+  const sort = sp.sort || undefined;
 
   const [list, content] = await Promise.all([
-    getProducts({ gender, category, saleOnly }),
+    getProducts({ gender, category, saleOnly, size, sort }),
     getContent(),
   ]);
 
@@ -98,7 +106,7 @@ export default async function ShopPage({
         </div>
 
         <div className="mt-6">
-          <FilterBar count={list.length} gender={gender} />
+          <FilterBar count={list.length} />
         </div>
 
         {list.length === 0 ? (
