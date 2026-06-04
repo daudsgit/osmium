@@ -6,8 +6,10 @@ import ImageField from "../ImageField";
 
 export default function CollectionForm({
   banners,
+  positions,
 }: {
   banners: Record<string, { left: string; right: string }>;
+  positions: Record<string, string>;
 }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(
     saveCollectionBanners,
@@ -31,8 +33,8 @@ export default function CollectionForm({
           <div key={k} className="border-t border-line pt-6">
             <h2 className="mb-3 text-[12px] uppercase tracking-[0.15em] text-white">{k}</h2>
             <div className="grid grid-cols-2 gap-4">
-              <ImageField name={`banner_${k}_left`} label="Left photo" current={banners[k]?.left} />
-              <ImageField name={`banner_${k}_right`} label="Right photo" current={banners[k]?.right} />
+              <ImageField name={`banner_${k}_left`} label="Left photo" current={banners[k]?.left} pos={positions?.[`banner_${k}_left`]} />
+              <ImageField name={`banner_${k}_right`} label="Right photo" current={banners[k]?.right} pos={positions?.[`banner_${k}_right`]} />
             </div>
           </div>
         ))}

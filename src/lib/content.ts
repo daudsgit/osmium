@@ -21,6 +21,8 @@ export type SiteContent = {
   // two-portrait banner per category (crisp on wide screens). right optional => single image.
   collectionBanners: Record<string, { left: string; right: string }>;
   lookbook: string[];
+  // object-position per image slot, e.g. "50% 30%". Reader falls back to "center".
+  positions: Record<string, string>;
 };
 
 const img = (n: string) => `/images/${n}`;
@@ -86,7 +88,16 @@ export const DEFAULTS: SiteContent = {
     "editorial-hoops.jpg",
     "women-blockprint.jpg",
   ].map(img),
+  positions: {
+    hero_image: "center 25%",
+    enclave_image: "center 30%",
+  },
 };
+
+// object-position for an image slot (defaults to "center").
+export function objPos(c: SiteContent, key: string): string {
+  return c.positions?.[key] || "center";
+}
 
 export const CONTENT_PATH = "site/content.json";
 
@@ -134,5 +145,6 @@ export function mergeContent(stored: Partial<SiteContent>): SiteContent {
       ])
     ),
     lookbook: stored.lookbook?.length ? stored.lookbook : DEFAULTS.lookbook,
+    positions: { ...DEFAULTS.positions, ...stored.positions },
   };
 }

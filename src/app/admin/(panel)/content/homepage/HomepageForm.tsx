@@ -53,7 +53,7 @@ export default function HomepageForm({ c }: { c: SiteContent }) {
       </Section>
 
       <Section title="Hero">
-        <ImageField name="hero_image" label="Hero background" current={c.hero.image} />
+        <ImageField name="hero_image" label="Hero background" current={c.hero.image} pos={c.positions?.hero_image} />
         <div>
           <label className={label}>Script line</label>
           <input name="hero_script" defaultValue={c.hero.script} className={input} />
@@ -74,8 +74,8 @@ export default function HomepageForm({ c }: { c: SiteContent }) {
 
       <Section title="Campaign Band (two images side by side)">
         <div className="grid grid-cols-2 gap-4">
-          <ImageField name="band_left" label="Left image" current={c.band.left} />
-          <ImageField name="band_right" label="Right image" current={c.band.right} />
+          <ImageField name="band_left" label="Left image" current={c.band.left} pos={c.positions?.band_left} />
+          <ImageField name="band_right" label="Right image" current={c.band.right} pos={c.positions?.band_right} />
         </div>
         <div>
           <label className={label}>Script line</label>
@@ -92,7 +92,7 @@ export default function HomepageForm({ c }: { c: SiteContent }) {
       </Section>
 
       <Section title="Story Section">
-        <ImageField name="editorial_image" label="Story image" current={c.editorial.image} />
+        <ImageField name="editorial_image" label="Story image" current={c.editorial.image} pos={c.positions?.editorial_image} />
         <div>
           <label className={label}>Script line</label>
           <input name="editorial_script" defaultValue={c.editorial.script} className={input} />
@@ -112,7 +112,7 @@ export default function HomepageForm({ c }: { c: SiteContent }) {
       </Section>
 
       <Section title="Enclave Band (bottom)">
-        <ImageField name="enclave_image" label="Background image" current={c.enclave.image} />
+        <ImageField name="enclave_image" label="Background image" current={c.enclave.image} pos={c.positions?.enclave_image} />
         <div>
           <label className={label}>Script line</label>
           <input name="enclave_script" defaultValue={c.enclave.script} className={input} />

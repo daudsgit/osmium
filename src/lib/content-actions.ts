@@ -58,6 +58,11 @@ async function pick(admin: Admin, fd: FormData, fileField: string, tag: string) 
   return uploaded || (fd.get(`${fileField}_current`) as string) || "";
 }
 
+// object-position the admin set by clicking the focal-point picker
+function posOf(fd: FormData, field: string): string {
+  return (fd.get(`${field}_pos`) as string) || "center";
+}
+
 export async function saveHomepage(
   _prev: SaveState,
   fd: FormData
@@ -105,6 +110,14 @@ export async function saveHomepage(
         body: (fd.get("enclave_body") as string) || "",
         cta: (fd.get("enclave_cta") as string) || "",
       },
+      positions: {
+        ...stored.positions,
+        hero_image: posOf(fd, "hero_image"),
+        band_left: posOf(fd, "band_left"),
+        band_right: posOf(fd, "band_right"),
+        editorial_image: posOf(fd, "editorial_image"),
+        enclave_image: posOf(fd, "enclave_image"),
+      },
     };
 
     await writeStored(admin, next);
@@ -124,13 +137,15 @@ export async function saveTiles(
     const stored = await readStored(admin);
     const labels = ["Outerwear", "Knitwear", "Shirts", "Pants"];
     const tiles = [];
+    const positions = { ...stored.positions };
     for (const label of labels) {
       tiles.push({
         label,
         image: await pick(admin, fd, `tile_${label}`, `tile-${label}`),
       });
+      positions[`tile_${label}`] = posOf(fd, `tile_${label}`);
     }
-    await writeStored(admin, { ...stored, categoryTiles: tiles });
+    await writeStored(admin, { ...stored, categoryTiles: tiles, positions });
   } catch (e) {
     return { error: (e as Error).message };
   }
@@ -147,13 +162,16 @@ export async function saveCollectionBanners(
     const stored = await readStored(admin);
     const keys = ["All", "Outerwear", "Knitwear", "Shirts", "Pants"];
     const banners: Record<string, { left: string; right: string }> = {};
+    const positions = { ...stored.positions };
     for (const k of keys) {
       banners[k] = {
         left: await pick(admin, fd, `banner_${k}_left`, `colbanner-${k}-l`),
         right: await pick(admin, fd, `banner_${k}_right`, `colbanner-${k}-r`),
       };
+      positions[`banner_${k}_left`] = posOf(fd, `banner_${k}_left`);
+      positions[`banner_${k}_right`] = posOf(fd, `banner_${k}_right`);
     }
-    await writeStored(admin, { ...stored, collectionBanners: banners });
+    await writeStored(admin, { ...stored, collectionBanners: banners, positions });
   } catch (e) {
     return { error: (e as Error).message };
   }

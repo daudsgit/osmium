@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getProducts } from "@/lib/catalog";
-import { getContent } from "@/lib/content";
+import { getContent, objPos } from "@/lib/content";
 import ProductCard from "@/components/ProductCard";
 import Countdown from "@/components/Countdown";
 import FilterBar from "@/components/FilterBar";
@@ -22,7 +22,8 @@ export default async function Home() {
         <img
           src={c.hero.image}
           alt={c.campaign.name}
-          className="absolute inset-0 h-full w-full object-cover object-[center_25%]"
+          style={{ objectPosition: objPos(c, "hero_image") }}
+          className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/75" />
         <div className="relative flex flex-col items-center px-5 text-center">
@@ -78,6 +79,8 @@ export default async function Home() {
       <SplitBanner
         left={c.band.left}
         right={c.band.right}
+        posLeft={objPos(c, "band_left")}
+        posRight={objPos(c, "band_right")}
         script={c.band.script}
         heading={c.band.heading}
         cta={c.band.cta}
@@ -96,6 +99,7 @@ export default async function Home() {
             <img
               src={t.image}
               alt={t.label}
+              style={{ objectPosition: objPos(c, `tile_${t.label}`) }}
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               loading="lazy"
             />
@@ -114,6 +118,7 @@ export default async function Home() {
           <img
             src={c.editorial.image}
             alt={c.editorial.heading}
+            style={{ objectPosition: objPos(c, "editorial_image") }}
             className="absolute inset-0 h-full w-full object-cover"
             loading="lazy"
           />
@@ -145,7 +150,8 @@ export default async function Home() {
         <img
           src={c.enclave.image}
           alt={c.enclave.script}
-          className="absolute inset-0 h-full w-full object-cover object-[center_30%]"
+          style={{ objectPosition: objPos(c, "enclave_image") }}
+          className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"
         />
         <div className="absolute inset-0 bg-black/45" />

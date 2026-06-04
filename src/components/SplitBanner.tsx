@@ -4,6 +4,8 @@ import Link from "next/link";
 export default function SplitBanner({
   left,
   right,
+  posLeft = "center",
+  posRight = "center",
   script,
   heading,
   cta,
@@ -11,6 +13,8 @@ export default function SplitBanner({
 }: {
   left: string;
   right: string;
+  posLeft?: string;
+  posRight?: string;
   script?: string;
   heading?: string;
   cta?: string;
@@ -19,9 +23,9 @@ export default function SplitBanner({
   return (
     <section className="relative grid grid-cols-2">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={left} alt="" className="aspect-[3/4] h-full w-full object-cover md:aspect-[4/5]" loading="lazy" />
+      <img src={left} alt="" style={{ objectPosition: posLeft }} className="aspect-[3/4] h-full w-full object-cover md:aspect-[4/5]" loading="lazy" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={right} alt="" className="aspect-[3/4] h-full w-full object-cover md:aspect-[4/5]" loading="lazy" />
+      <img src={right} alt="" style={{ objectPosition: posRight }} className="aspect-[3/4] h-full w-full object-cover md:aspect-[4/5]" loading="lazy" />
 
       {(script || heading || cta) && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Gender } from "@/lib/products";
 import { getProducts } from "@/lib/catalog";
-import { getContent } from "@/lib/content";
+import { getContent, objPos } from "@/lib/content";
 import ProductCard from "@/components/ProductCard";
 import FilterBar from "@/components/FilterBar";
 
@@ -54,14 +54,16 @@ export default async function ShopPage({
           <img
             src={banner.left}
             alt={title}
-            className="h-full w-full object-cover object-[center_30%]"
+            style={{ objectPosition: objPos(content, `banner_${bannerKey}_left`) }}
+            className="h-full w-full object-cover"
           />
           {hasTwo && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={banner.right}
               alt=""
-              className="h-full w-full object-cover object-[center_30%]"
+              style={{ objectPosition: objPos(content, `banner_${bannerKey}_right`) }}
+              className="h-full w-full object-cover"
               aria-hidden
             />
           )}

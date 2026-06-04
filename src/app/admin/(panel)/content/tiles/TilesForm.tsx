@@ -6,8 +6,10 @@ import ImageField from "../ImageField";
 
 export default function TilesForm({
   tiles,
+  positions,
 }: {
   tiles: { label: string; image: string }[];
+  positions: Record<string, string>;
 }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(saveTiles, {});
   const byLabel = (l: string) => tiles.find((t) => t.label === l)?.image;
@@ -22,7 +24,7 @@ export default function TilesForm({
 
       <div className="mt-8 grid grid-cols-2 gap-6">
         {labels.map((l) => (
-          <ImageField key={l} name={`tile_${l}`} label={l} current={byLabel(l)} />
+          <ImageField key={l} name={`tile_${l}`} label={l} current={byLabel(l)} pos={positions?.[`tile_${l}`]} />
         ))}
       </div>
 
