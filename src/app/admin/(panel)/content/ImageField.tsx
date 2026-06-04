@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { compressInputFile } from "@/lib/image-compress";
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
@@ -72,9 +73,10 @@ export default function ImageField({
             name={name}
             type="file"
             accept="image/*"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) setPreview(URL.createObjectURL(f));
+            onChange={async (e) => {
+              const input = e.target;
+              const f = input.files?.[0];
+              if (f) setPreview(await compressInputFile(input, f));
             }}
             className="text-[12px] text-white/70 file:mr-3 file:border file:border-line file:bg-transparent file:px-3 file:py-1.5 file:text-[11px] file:uppercase file:tracking-wider file:text-white"
           />

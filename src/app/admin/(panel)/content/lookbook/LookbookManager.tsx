@@ -6,6 +6,7 @@ import {
   removeLookbookImage,
   type SaveState,
 } from "@/lib/content-actions";
+import { compressInputFiles } from "@/lib/image-compress";
 
 export default function LookbookManager({ images }: { images: string[] }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(
@@ -31,6 +32,9 @@ export default function LookbookManager({ images }: { images: string[] }) {
           type="file"
           accept="image/*"
           multiple
+          onChange={async (e) => {
+            await compressInputFiles(e.target);
+          }}
           className="text-[12px] text-white/70 file:mr-3 file:border file:border-line file:bg-transparent file:px-3 file:py-1.5 file:text-[11px] file:uppercase file:tracking-wider file:text-white"
         />
         {state.error && <p className="mt-3 text-sm text-sale">{state.error}</p>}
