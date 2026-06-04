@@ -25,12 +25,34 @@ export default function CheckoutPage() {
     notes: "",
   });
 
-  // Prefill email for signed-in customers.
+  // Prefill from the signed-in customer's saved profile + default address.
   useEffect(() => {
     createClient()
       .auth.getUser()
       .then(({ data }) => {
-        if (data.user?.email) setForm((f) => ({ ...f, email: data.user!.email! }));
+        const u = data.user;
+        if (!u) return;
+        const meta = (u.user_metadata || {}) as {
+          name?: string;
+          addresses?: {
+            line: string;
+            city: string;
+            postal?: string;
+            phone?: string;
+            isDefault?: boolean;
+          }[];
+        };
+        const list = meta.addresses || [];
+        const def = list.find((a) => a.isDefault) || list[0];
+        setForm((f) => ({
+          ...f,
+          email: u.email || f.email,
+          name: meta.name || f.name,
+          address: def?.line || f.address,
+          city: def?.city || f.city,
+          postal: def?.postal || f.postal,
+          phone: def?.phone || f.phone,
+        }));
       });
   }, []);
 
@@ -59,6 +81,48 @@ export default function CheckoutPage() {
         setError(data.error || "Something went wrong.");
         setSubmitting(false);
         return;
+      }
+      // Save details to the customer's profile for next time (if signed in).
+      try {
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          const meta = (user.user_metadata || {}) as {
+            name?: string;
+            addresses?: {
+              id: string;
+              line: string;
+              city: string;
+              postal?: string;
+              phone?: string;
+              isDefault?: boolean;
+            }[];
+          };
+          const addresses = meta.addresses || [];
+          const exists = addresses.some(
+            (a) => a.line === form.address && a.city === form.city
+          );
+          const nextAddresses = exists
+            ? addresses
+            : [
+                ...addresses,
+                {
+                  id: crypto.randomUUID(),
+                  line: form.address,
+                  city: form.city,
+                  postal: form.postal,
+                  phone: form.phone,
+                  isDefault: addresses.length === 0,
+                },
+              ];
+          await supabase.auth.updateUser({
+            data: { name: form.name || meta.name, addresses: nextAddresses },
+          });
+        }
+      } catch {
+        /* non-blocking */
       }
       clear();
       router.push(`/checkout/success?order=${encodeURIComponent(data.orderNumber)}`);
