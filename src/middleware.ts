@@ -6,9 +6,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Run on all routes except static assets & image files, so auth sessions
-  // refresh everywhere (nav login state) while gating /admin and /account.
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
-  ],
+  // Only the gated areas need session refresh + auth checks. Keeping this off
+  // the storefront avoids a Supabase auth round-trip on every page load.
+  matcher: ["/admin/:path*", "/account/:path*"],
 };

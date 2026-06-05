@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart } from "@/lib/cart";
+import { createClient } from "@/lib/supabase/client";
 import SearchPanel from "./SearchPanel";
 
 const leftLinks = [
@@ -44,17 +45,23 @@ function IconBag() {
   );
 }
 
-export default function Nav({
-  announcements,
-  loggedIn,
-}: {
-  announcements?: string[];
-  loggedIn?: boolean;
-}) {
+export default function Nav({ announcements }: { announcements?: string[] }) {
   const { count, open } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
   const promos = announcements && announcements.length ? announcements : defaultPromos;
+
+  // Determine login state client-side from the local session (no network call),
+  // so storefront pages don't pay a server auth round-trip on every load.
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getSession().then(({ data }) => setLoggedIn(!!data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) =>
+      setLoggedIn(!!session)
+    );
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   return (
     <>
