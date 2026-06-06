@@ -32,7 +32,8 @@ export async function updateSession(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   const isAdminLogin = path === "/admin/login";
-  const isAdmin = (!process.env.ADMIN_EMAIL || user?.email === process.env.ADMIN_EMAIL);
+  // Fail-safe: if ADMIN_EMAIL is not set, nobody gets admin access.
+  const isAdmin = !!process.env.ADMIN_EMAIL && user?.email === process.env.ADMIN_EMAIL;
 
   // Admin area — only the owner email
   if (path.startsWith("/admin") && !isAdminLogin) {

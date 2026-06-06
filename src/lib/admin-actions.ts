@@ -4,6 +4,22 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { assertAdmin } from "@/lib/assert-admin";
+
+const ALLOWED_MIME = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+]);
+
+const VALID_STATUSES = new Set([
+  "pending",
+  "confirmed",
+  "shipped",
+  "delivered",
+  "cancelled",
+]);
 
 function slugify(s: string) {
   return s
@@ -20,6 +36,9 @@ async function uploadImage(
   tag: string
 ): Promise<string | null> {
   if (!file || file.size === 0) return null;
+  if (!ALLOWED_MIME.has(file.type)) {
+    throw new Error("Only JPEG, PNG, WebP, or AVIF images are allowed.");
+  }
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
   const path = `${slug}-${tag}-${Date.now()}.${ext}`;
   const { error } = await admin.storage
@@ -35,6 +54,12 @@ export async function saveProduct(
   _prev: SaveState,
   formData: FormData
 ): Promise<SaveState> {
+  try {
+    await assertAdmin();
+  } catch {
+    return { error: "Unauthorized." };
+  }
+
   const admin = createAdminClient();
 
   const id = (formData.get("id") as string) || "";
@@ -97,6 +122,7 @@ export async function saveProduct(
 }
 
 export async function deleteProduct(id: string) {
+  await assertAdmin();
   const admin = createAdminClient();
   await admin.from("products").delete().eq("id", id);
   revalidatePath("/");
@@ -105,6 +131,8 @@ export async function deleteProduct(id: string) {
 }
 
 export async function updateOrderStatus(id: string, status: string) {
+  await assertAdmin();
+  if (!VALID_STATUSES.has(status)) throw new Error("Invalid status value.");
   const admin = createAdminClient();
   await admin.from("orders").update({ status }).eq("id", id);
   revalidatePath("/admin/orders");

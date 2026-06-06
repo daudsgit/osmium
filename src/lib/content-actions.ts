@@ -3,11 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { assertAdmin } from "@/lib/assert-admin";
 import { CONTENT_PATH, DEFAULTS, type SiteContent } from "@/lib/content";
 
 export type SaveState = { error?: string; ok?: boolean };
 
 const BUCKET = "product-images";
+const ALLOWED_MIME = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+]);
+
 type Admin = ReturnType<typeof createAdminClient>;
 
 async function readStored(admin: Admin): Promise<Partial<SiteContent>> {
@@ -36,6 +44,9 @@ async function uploadImage(
   tag: string
 ): Promise<string | null> {
   if (!file || file.size === 0) return null;
+  if (!ALLOWED_MIME.has(file.type)) {
+    throw new Error("Only JPEG, PNG, WebP, or AVIF images are allowed.");
+  }
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
   const path = `site/${tag}-${Date.now()}.${ext}`;
   const { error } = await admin.storage
@@ -52,13 +63,11 @@ function revalidateAll() {
   revalidatePath("/admin/content");
 }
 
-// keep the new upload, else the existing hidden value, else whatever's stored
 async function pick(admin: Admin, fd: FormData, fileField: string, tag: string) {
   const uploaded = await uploadImage(admin, fd.get(fileField) as File, tag);
   return uploaded || (fd.get(`${fileField}_current`) as string) || "";
 }
 
-// object-position the admin set by clicking the focal-point picker
 function posOf(fd: FormData, field: string): string {
   return (fd.get(`${field}_pos`) as string) || "center";
 }
@@ -67,6 +76,12 @@ export async function saveHomepage(
   _prev: SaveState,
   fd: FormData
 ): Promise<SaveState> {
+  try {
+    await assertAdmin();
+  } catch {
+    return { error: "Unauthorized." };
+  }
+
   const admin = createAdminClient();
   try {
     const stored = await readStored(admin);
@@ -132,6 +147,12 @@ export async function saveTiles(
   _prev: SaveState,
   fd: FormData
 ): Promise<SaveState> {
+  try {
+    await assertAdmin();
+  } catch {
+    return { error: "Unauthorized." };
+  }
+
   const admin = createAdminClient();
   try {
     const stored = await readStored(admin);
@@ -157,6 +178,12 @@ export async function saveCollectionBanners(
   _prev: SaveState,
   fd: FormData
 ): Promise<SaveState> {
+  try {
+    await assertAdmin();
+  } catch {
+    return { error: "Unauthorized." };
+  }
+
   const admin = createAdminClient();
   try {
     const stored = await readStored(admin);
@@ -183,6 +210,12 @@ export async function addLookbookImages(
   _prev: SaveState,
   fd: FormData
 ): Promise<SaveState> {
+  try {
+    await assertAdmin();
+  } catch {
+    return { error: "Unauthorized." };
+  }
+
   const admin = createAdminClient();
   try {
     const stored = await readStored(admin);
@@ -193,8 +226,6 @@ export async function addLookbookImages(
       if (u) urls.push(u);
     }
     if (urls.length === 0) return { error: "Choose at least one image." };
-    // seed from the visible defaults if nothing has been saved yet, so adding
-    // always appends to what's on screen rather than replacing it.
     const current =
       stored.lookbook && stored.lookbook.length ? stored.lookbook : DEFAULTS.lookbook;
     await writeStored(admin, { ...stored, lookbook: [...current, ...urls] });
@@ -206,6 +237,7 @@ export async function addLookbookImages(
 }
 
 export async function removeLookbookImage(url: string) {
+  await assertAdmin();
   const admin = createAdminClient();
   const stored = await readStored(admin);
   const current = stored.lookbook || [];

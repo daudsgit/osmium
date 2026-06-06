@@ -3,8 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 
 export async function GET(req: Request) {
   const raw = new URL(req.url).searchParams.get("q") || "";
-  // strip characters that have meaning in PostgREST filter strings
-  const q = raw.trim().replace(/[%,()*]/g, "").slice(0, 50);
+  // Whitelist-only: allow alphanumeric, spaces, hyphens. Anything else
+  // (PostgREST operators, quotes, wildcards) is stripped before interpolation.
+  const q = raw.trim().replace(/[^a-zA-Z0-9\s\-]/g, "").slice(0, 50);
   if (q.length < 1) return NextResponse.json({ results: [] });
 
   const db = createClient(

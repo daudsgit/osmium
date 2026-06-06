@@ -2,6 +2,15 @@ import "server-only";
 import { Resend } from "resend";
 import { formatPKR } from "@/lib/products";
 
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 type OrderEmail = {
   orderNumber: string;
   name: string;
@@ -52,7 +61,7 @@ export async function sendOrderNotification(order: OrderEmail): Promise<void> {
         <h2 style="letter-spacing:2px">NEW ORDER · ${order.orderNumber}</h2>
         <p><b>${order.name}</b><br/>${order.phone}${order.email ? `<br/>${order.email}` : ""}</p>
         <p>${order.address}, ${order.city}</p>
-        ${order.notes ? `<p><i>Note: ${order.notes}</i></p>` : ""}
+        ${order.notes ? `<p><i>Note: ${escapeHtml(order.notes)}</i></p>` : ""}
         <table style="width:100%;border-collapse:collapse;border-top:1px solid #ddd;margin:12px 0">${itemRows(
           order.items
         )}</table>

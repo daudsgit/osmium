@@ -2,13 +2,36 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { sendOrderNotification, sendCustomerConfirmation } from "@/lib/email";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const FREE_SHIPPING_THRESHOLD = 15000;
 const FLAT_SHIPPING = 300;
 
+// Field length caps
+const MAX = {
+  name: 200,
+  phone: 30,
+  email: 254,
+  address: 500,
+  city: 100,
+  postal: 20,
+  notes: 1000,
+};
+
 type IncomingItem = { slug: string; size: string; qty: number };
 
 export async function POST(req: Request) {
+  // Rate limit: 5 orders per IP per 10 minutes
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const { ok } = checkRateLimit(`orders:${ip}`, 5, 10 * 60 * 1000);
+  if (!ok) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again later." },
+      { status: 429 }
+    );
+  }
+
   let body: {
     name?: string;
     phone?: string;
@@ -26,7 +49,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const { name, phone, address, city } = body;
+  const name = (body.name || "").slice(0, MAX.name).trim();
+  const phone = (body.phone || "").slice(0, MAX.phone).trim();
+  const email = (body.email || "").slice(0, MAX.email).trim() || null;
+  const address = (body.address || "").slice(0, MAX.address).trim();
+  const city = (body.city || "").slice(0, MAX.city).trim();
+  const postal = (body.postal || "").slice(0, MAX.postal).trim() || null;
+  const notes = (body.notes || "").slice(0, MAX.notes).trim() || null;
   const items = Array.isArray(body.items) ? body.items : [];
 
   if (!name || !phone || !address || !city) {
@@ -38,6 +67,9 @@ export async function POST(req: Request) {
   if (items.length === 0) {
     return NextResponse.json({ error: "Your cart is empty." }, { status: 400 });
   }
+  if (items.length > 50) {
+    return NextResponse.json({ error: "Too many items." }, { status: 400 });
+  }
 
   const supabase = createAdminClient();
 
@@ -47,7 +79,7 @@ export async function POST(req: Request) {
   const {
     data: { user },
   } = await sessionClient.auth.getUser();
-  const customerEmail = user?.email || body.email || null;
+  const customerEmail = user?.email || email;
 
   // Authoritative pricing: look up each product from the DB.
   const slugs = [...new Set(items.map((i) => i.slug))];
@@ -76,7 +108,7 @@ export async function POST(req: Request) {
       slug: p.slug,
       name: p.name,
       image: p.image,
-      size: String(it.size || ""),
+      size: String(it.size || "").slice(0, 20),
       qty,
       price: p.price,
     });
@@ -94,8 +126,8 @@ export async function POST(req: Request) {
       email: customerEmail,
       address,
       city,
-      postal_code: body.postal || null,
-      notes: body.notes || null,
+      postal_code: postal,
+      notes,
       payment_method: "COD",
       items: lineItems,
       subtotal,
@@ -117,7 +149,7 @@ export async function POST(req: Request) {
     email: customerEmail || undefined,
     address,
     city,
-    notes: body.notes,
+    notes: notes || undefined,
     items: lineItems,
     subtotal,
     shipping,
